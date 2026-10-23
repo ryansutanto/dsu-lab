@@ -1,0 +1,175 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans/index.css";
+@import "@fontsource-variable/noto-sans-kr/index.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Canonical palette. --border is decorative; --input and status borders identify
+   controls. See docs/design-system.md for the contrast corrections. */
+:root {
+  color-scheme: light;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --brand: #e31b23;
+  --primary: #e31b23;
+  --primary-foreground: #ffffff;
+  --primary-hover: #a6121a;
+  --primary-hover-foreground: #ffffff;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
+  --secondary-hover: #cbd5e1;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --accent: #f1f5f9;
+  --accent-foreground: #0f172a;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --destructive-hover: #991b1b;
+  --border: #cbd5e1;
+  --input: #64748b;
+  --ring: #e31b23;
+  --radius: 0.5rem;
+  --status-available-bg: #f0fdf4;
+  --status-available-fg: #166534;
+  --status-available-border: #15803d;
+  --status-occupied-bg: #fff1f2;
+  --status-occupied-fg: #9f1239;
+  --status-occupied-border: #be123c;
+  --status-ending-bg: #fffbeb;
+  --status-ending-fg: #92400e;
+  --status-ending-border: #b45309;
+  --status-maintenance-bg: #f1f5f9;
+  --status-maintenance-fg: #475569;
+  --status-maintenance-border: #64748b;
+  --status-own-bg: #fef2f2;
+  --status-own-fg: #991b1b;
+  --status-own-border: #e31b23;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0f172a;
+  --foreground: #f8fafc;
+  --card: #1e293b;
+  --card-foreground: #f8fafc;
+  --popover: #1e293b;
+  --popover-foreground: #f8fafc;
+  --brand: #ff4d55;
+  --primary: #ff4d55;
+  --primary-foreground: #0f172a;
+  --primary-hover: #e31b23;
+  --primary-hover-foreground: #ffffff;
+  --secondary: #334155;
+  --secondary-foreground: #f8fafc;
+  --secondary-hover: #475569;
+  --muted: #334155;
+  --muted-foreground: #94a3b8;
+  --accent: #334155;
+  --accent-foreground: #f8fafc;
+  --destructive: #f87171;
+  --destructive-foreground: #0f172a;
+  --destructive-hover: #fca5a5;
+  --border: #475569;
+  --input: #94a3b8;
+  --ring: #ff4d55;
+  /* Opaque equivalents of the specified alpha fills over the dark card keep
+     contrast predictable wherever a status primitive is placed. */
+  --status-available-bg: #1e3c3f;
+  --status-available-fg: #4ade80;
+  --status-available-border: #4ade80;
+  --status-occupied-bg: #382c3f;
+  --status-occupied-fg: #fb7185;
+  --status-occupied-border: #fb7185;
+  --status-ending-bg: #383735;
+  --status-ending-fg: #fbbf24;
+  --status-ending-border: #fbbf24;
+  --status-maintenance-bg: #293447;
+  --status-maintenance-fg: #cbd5e1;
+  --status-maintenance-border: #94a3b8;
+  --status-own-bg: #452636;
+  --status-own-fg: #fecdd3;
+  --status-own-border: #ff4d55;
+}
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", "Noto Sans KR Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-brand: var(--brand);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-hover-foreground: var(--primary-hover-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-status-available-bg: var(--status-available-bg);
+  --color-status-available-fg: var(--status-available-fg);
+  --color-status-available-border: var(--status-available-border);
+  --color-status-occupied-bg: var(--status-occupied-bg);
+  --color-status-occupied-fg: var(--status-occupied-fg);
+  --color-status-occupied-border: var(--status-occupied-border);
+  --color-status-ending-bg: var(--status-ending-bg);
+  --color-status-ending-fg: var(--status-ending-fg);
+  --color-status-ending-border: var(--status-ending-border);
+  --color-status-maintenance-bg: var(--status-maintenance-bg);
+  --color-status-maintenance-fg: var(--status-maintenance-fg);
+  --color-status-maintenance-border: var(--status-maintenance-border);
+  --color-status-own-bg: var(--status-own-bg);
+  --color-status-own-fg: var(--status-own-fg);
+  --color-status-own-border: var(--status-own-border);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --text-lab-title: 1.5rem;
+  --text-lab-title--line-height: 2rem;
+  --text-card-title: 1.125rem;
+  --text-card-title--line-height: 1.5rem;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.25rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+}
+
+@layer base {
+  body { background: var(--background); color: var(--foreground); overflow-wrap: anywhere; }
+  :lang(ko) { font-family: "Noto Sans KR Variable", system-ui, sans-serif; }
+  :focus-visible { outline: 3px solid var(--ring); outline-offset: 4px; }
+  a { text-underline-offset: 0.25em; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  button:not(:disabled) { cursor: pointer; }
+  [id] { scroll-margin-block: 1rem; }
+}
+
+/* Color transitions run only on changes. The control is never remounted, so
+   keyboard focus stays intact. No continuous motion is needed for live status. */
+@layer components {
+  .status-card { transition: background-color 1s ease-in-out, border-color 1s ease-in-out; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
