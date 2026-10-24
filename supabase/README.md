@@ -16,6 +16,8 @@ order, through your migration runner or using a database-owner connection:
 # DATABASE_URL is a secure owner connection supplied outside source control.
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20261023000100_database_security_foundation.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
+  -f supabase/migrations/20261024000100_signup_domain_configuration.sql
 ```
 
 Run from the repository root. Never run `tests/bootstrap.sql` against Supabase:
@@ -104,6 +106,7 @@ input or forward browser-supplied identity as trusted server context.
 | RPC | Access | Result |
 | --- | --- | --- |
 | `get_public_pc_status()` | Guest/student/admin | Rows containing only `computer_id`, `lab_id`, `lab_name`, `pc_number`, `effective_status`, `occupied_until` |
+| `get_signup_email_domains()` | Guest/student/admin | Normalized exact signup-domain allowlist only; no account data or other private settings |
 | `reserve_pc(p_computer_id, p_start_time, p_duration_hours)` | Authenticated eligible account | JSON `outcome`; success also includes `booking_id` |
 | `cancel_booking(p_booking_id, p_reason = null)` | Verified owner | JSON `outcome`; success includes `booking_id` |
 | `admin_cancel_booking(p_booking_id, p_reason = null)` | Verified admin | JSON `outcome`; success includes `booking_id` |
@@ -178,7 +181,8 @@ checked even when transport status is 200.
   or invoke private cancellation/profile helpers.
 - Email verification and banned-account status are checked against `auth.users`.
   A non-campus signup can exist in Supabase Auth but receives no eligible student
-  profile or booking access. Phase 5 will implement the signup/rejection UX.
+  profile or booking access. [Phase 5](../docs/authentication.md) implements the
+  signup/rejection UX and reads the allowlist through its narrow public RPC.
 - Raw `users` and `bookings` are unavailable to guests. Safe lab/computer metadata
   is publicly readable through RLS; the occupancy query uses a sanitized definer
   RPC. Returned email snapshots are restricted to owners and administrators.

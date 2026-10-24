@@ -21,7 +21,7 @@ let output = "";
 server.stdout.on("data", (data) => { output += data.toString(); });
 server.stderr.on("data", (data) => { output += data.toString(); });
 const origin = `http://127.0.0.1:${port}`;
-const request = (path) => fetch(origin + path, { redirect: "manual", signal: AbortSignal.timeout(5000) });
+const request = (path, init = {}) => fetch(origin + path, { ...init, redirect: "manual", signal: AbortSignal.timeout(5000) });
 
 try {
   let ready = false;
@@ -38,10 +38,27 @@ try {
   assert.match(html, /LabPC Reserve/);
   assert.match(html, /Skip to main content/);
   assert.match(html, /main-content/);
+  assert.match(html, /Login with Campus Email/);
+  const status = await request("/api/public/status");
+  assert.equal(status.status, 503, "An unconfigured build must not invent live availability");
+  assert.deepEqual(await status.json(), { error: "status_unavailable" });
+  assert.match(status.headers.get("cache-control"), /no-store/);
 
-  for (const path of ["/auth/login", "/auth/access-denied", "/auth/unavailable"]) {
+  for (const path of ["/auth/login", "/auth/signup", "/auth/error", "/auth/access-denied", "/auth/unavailable"]) {
     assert.equal((await request(path)).status, 200, path);
   }
+  for (const kind of ["login", "signup", "signout"]) {
+    const body = JSON.stringify({ email: "student@students.example.test", password: "Unused fixture password", confirmPassword: "Unused fixture password" });
+    const response = await request(`/api/auth/${kind}`, { method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body });
+    assert.equal(response.status, 503, "Unconfigured auth must fail safely");
+    assert.match(response.headers.get("cache-control"), /private.*no-store/);
+    const crossOrigin = await request(`/api/auth/${kind}`, { method: "POST", headers: { Origin: "https://evil.test", "Content-Type": "application/json" }, body });
+    assert.equal(crossOrigin.status, 403, "Auth must reject cross-origin mutations");
+  }
+  assert.equal((await request("/api/auth/signout")).status, 405);
+  const invalidConfirmation = await request("/auth/callback?code=unused-fixture");
+  assert.equal(invalidConfirmation.status, 303);
+  assert.equal(new URL(invalidConfirmation.headers.get("location"), origin).pathname, "/auth/error");
   for (const path of ["/dashboard", "/admin"]) {
     const response = await request(path);
     assert.equal(response.status, 307, path);

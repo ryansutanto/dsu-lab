@@ -12,6 +12,8 @@ export async function refreshSession(request: NextRequest) {
 
   const supabase = createServerClient<Database>(config.value.url, config.value.publishableKey, {
     cookieOptions: authCookieOptions,
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store",
+      signal: init?.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(10_000)]) : AbortSignal.timeout(10_000) }) },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(cookiesToSet, headers) {

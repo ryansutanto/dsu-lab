@@ -154,6 +154,16 @@ class FoundationTests(unittest.TestCase):
             with self.subTest(statement=statement):
                 self.denied(statement, role="anon")
 
+    def test_signup_domains_expose_only_authoritative_configuration(self):
+        for role in ["anon", "authenticated"]:
+            self.assertEqual(json.loads(sql("SELECT to_json(public.get_signup_email_domains())", role=role)),
+                             ["students.example.test"])
+        sql("UPDATE app_private.reservation_settings SET allowed_email_domains = ARRAY['Students.Example.Test', 'students.example.test']")
+        self.assertEqual(json.loads(sql("SELECT to_json(public.get_signup_email_domains())", role="anon")),
+                         ["students.example.test"])
+        sql("UPDATE app_private.reservation_settings SET allowed_email_domains = '{}'")
+        self.assertEqual(sql("SELECT to_json(public.get_signup_email_domains())", role="anon"), "[]")
+
     def test_profile_provisioning_ignores_metadata_role(self):
         self.assertEqual(sql("SELECT role FROM public.users", STUDENT), "student")
         self.assertEqual(sql("SELECT count(*) FROM public.users", STUDENT), "1")

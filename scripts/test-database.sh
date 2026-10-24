@@ -10,7 +10,9 @@ docker run -d --name "$container" --network none \
   -e POSTGRES_HOST_AUTH_METHOD=trust "$image" >/dev/null
 ready=0
 for _ in {1..60}; do
-  if docker exec "$container" pg_isready -U postgres >/dev/null 2>&1; then
+  # The image briefly starts a socket-only bootstrap server, then restarts it.
+  # Wait for the final TCP listener to avoid migrating during that restart.
+  if docker exec "$container" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; then
     ready=1
     break
   fi

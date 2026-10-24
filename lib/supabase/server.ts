@@ -14,7 +14,8 @@ export async function createServerSupabaseClient() {
   return createServerClient<Database>(config.url, config.publishableKey, {
     cookieOptions: authCookieOptions,
     global: {
-      fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+      fetch: (input, init) => fetch(input, { ...init, cache: "no-store",
+        signal: init?.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(10_000)]) : AbortSignal.timeout(10_000) }),
     },
     cookies: {
       getAll: () => cookieStore.getAll(),

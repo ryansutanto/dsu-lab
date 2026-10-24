@@ -70,6 +70,10 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      get_signup_email_domains: {
+        Args: Record<PropertyKey, never>;
+        Returns: string[];
+      };
       get_public_pc_status: {
         Args: Record<PropertyKey, never>;
         Returns: {

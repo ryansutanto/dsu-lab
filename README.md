@@ -6,8 +6,10 @@ Phase 1 implements the PostgreSQL/Supabase security foundation. Phase 2 adds the
 Next.js application foundation: providers, typed Supabase clients, validated public
 settings, and server-side account/admin access guards. Phase 3 adds semantic
 design tokens, status cards/badges, a persistent theme switch, and feed freshness
-primitives. The sign-in UI, live status
-dashboard, booking UI, and admin controls belong to later phases.
+primitives. Phase 4 adds the public live-status homepage, sanitized status endpoint,
+30-second polling, capacity summaries and failure recovery. Phase 5 adds campus
+signup/login, email confirmation, profile eligibility checks and session sign-out.
+The booking UI and admin controls belong to later phases.
 
 ## Application development
 
@@ -19,9 +21,12 @@ test -e .env.local || cp .env.example .env.local
 npm run dev
 ```
 
-The foundation runs without Supabase credentials and denies protected routes.
+Open `http://localhost:3000`. The app runs without Supabase credentials, shows an
+honest unavailable state for live status, and denies protected routes.
 To connect a development Supabase project, apply the Phase 1 migration and set
 the two public settings in `.env.local`. No service-role key is used by this app.
+For signup, also apply the Phase 5 migration, configure the approved domains and
+email confirmation, and set `APP_URL`; see [authentication setup](docs/authentication.md).
 Restart the development server after changing settings. In this cloud workspace,
 use `NPM_CONFIG_CACHE=/workspace/.cache/npm npm ci` if the home cache is unwritable.
 
@@ -43,6 +48,10 @@ the same localhost port. Its sample states are development-only and unavailable
 in production. See [design-system notes](docs/design-system.md) for component APIs,
 contrast corrections, reduced motion and `npm run test:browser`.
 
+See [public homepage notes](docs/public-homepage.md) for the Phase 4 data path,
+polling behavior, privacy boundary, responsive layout and verification limits.
+The isolated authentication browser suite is available as `npm run test:auth-browser`.
+
 ## Database development
 
 ```text
@@ -53,6 +62,7 @@ lib/supabase/          # Browser, request-scoped server and proxy clients
 types/                 # Read-only database contract and reservation domain types
 supabase/
   migrations/20261023000100_database_security_foundation.sql
+  migrations/20261024000100_signup_domain_configuration.sql
   seed.sql
   README.md
   tests/bootstrap.sql
@@ -67,7 +77,7 @@ Run the database integration suite with Docker, Bash, and Python 3 installed:
 ```
 
 The runner creates and removes a disposable PostgreSQL 17 container, applies the
-migration, seeds twice, and exercises SQL permissions, RLS, booking rules, audit
+migrations, seeds twice, and exercises SQL permissions, RLS, booking rules, audit
 history, and concurrent transactions. It never connects to a production database.
 
 See [database setup and RPC contracts](supabase/README.md) for deployment steps,

@@ -6,5 +6,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*", "/auth/:path*"],
+  // Auth mutation/confirmation handlers manage their own cookies. Refreshing
+  // before a PKCE exchange can race the handler or overwrite its new session.
+  matcher: ["/dashboard/:path*", "/admin/:path*", "/auth/login", "/auth/signup", "/auth/error", "/auth/access-denied", "/auth/unavailable"],
 };

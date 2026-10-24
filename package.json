@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "test:database": "./scripts/test-database.sh",
     "test:smoke": "node scripts/smoke-app.mjs",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "test:auth-browser": "playwright test --config=playwright.auth.config.ts"
   },
   "repository": {
     "type": "git",

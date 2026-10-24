@@ -21,12 +21,14 @@ Never commit `.env.local` or use privileged credentials in public settings.
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase API origin; HTTPS required except loopback HTTP for local development. No credentials, path, query, or fragment. |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public `sb_publishable_...` key, or the legacy public JWT with role `anon`. Never a secret/service-role key. |
+| `APP_URL` | Server-only trusted application origin required for Phase 5 signup email redirects; HTTPS in production, loopback HTTP in development. |
 
-Both values are public browser configuration, not secrets. Zod validates them in
+The two `NEXT_PUBLIC_*` values are public browser configuration, not secrets. Zod validates them in
 `next.config.ts` **before** browser bundling and again at client initialization.
 An invalid/partial pair stops the build/development startup without echoing its
 values. If both are absent, the foundation still builds and serves the public
-shell; protected pages redirect to a safe account-unavailable page.
+shell with unavailable public status; protected pages redirect to a safe
+account-unavailable page.
 
 Next.js embeds `NEXT_PUBLIC_*` values at build time. Set them before `npm run build`
 and rebuild after changes; setting different values only on `npm start` does not
@@ -66,7 +68,7 @@ signals where possible. Do not persist private query data to browser storage.
 ## Session and authorization flow
 
 ```text
-Request to /dashboard, /admin or /auth/*
+Request to /dashboard, /admin or ordinary auth pages
   -> Next.js proxy refreshes Supabase session cookies
   -> Server page calls requireAccount / requireAdmin
   -> getAuthContext calls Supabase Auth getUser()
@@ -85,8 +87,8 @@ refreshed cookies to both the current rendering request and the browser response
 and retains Supabase SSR's `Expires`/`Pragma` headers with `Cache-Control: private,
 no-store`. Server Components cannot persist cookies themselves; the proxy runs
 before they render. Do not cache authenticated routes at a CDN/reverse proxy or
-override these headers. Future Auth Route Handlers must likewise preserve auth
-cookie writes and forbid shared response caching.
+override these headers. Phase 5 Auth Route Handlers preserve their own cookie
+writes and private headers, and skip proxy refresh to avoid session races.
 
 The proxy performs session maintenance, not authorization. Protected pages call
 server-only guards even if requested directly. `getAuthContext` uses React's
@@ -132,12 +134,12 @@ workstation rows and discriminated RPC outcomes. Shared constants record Seoul
 display time, the fixed MVP window/durations, and the 30-second polling interval.
 They mirror fixed rules and never replace database validation.
 
-Public, dashboard, admin and sign-in pages currently provide an honest application
-shell. The protected dashboard/admin entry points are active; forms, live polling,
-booking operations and administrative controls are not implemented yet. Login/signup
-and callback processing remain Phase 5; there are no fake sessions or seeded demo
-credentials. Phase 3 adds the design-system primitives and a development gallery;
-Phase 4 next connects the public live-status homepage.
+The public homepage now implements [Phase 4 live status](public-homepage.md).
+The protected dashboard/admin entry points are active. [Phase 5](authentication.md)
+implements signup/login, confirmation, safe rejection and sign-out. There are no
+fake app sessions or seeded demo credentials. Booking operations and administrative
+controls remain later phases. Phase 3 supplies design-system primitives and a
+development gallery; Phase 4 supplies the public live-status homepage.
 
 ## Verification
 
@@ -166,7 +168,7 @@ They mock Supabase Auth/PostgREST and are not proof of hosted authentication.
 The production smoke test verifies rendering/HTTP assets, not browser-level theme
 persistence, keyboard/screen-reader behavior or accessibility conformance.
 
-The unchanged Phase 1 PostgreSQL integration suite is available separately:
+The PostgreSQL integration suite, including Phase 5 domain-query coverage, is available separately:
 
 ```bash
 npm run test:database

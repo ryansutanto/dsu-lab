@@ -22,7 +22,14 @@ export type AuthContext =
 export const getAuthContext = cache(async (): Promise<AuthContext> => {
   if (!readPublicSupabaseConfig().configured) return { status: "configuration_required" };
   try {
-    const supabase = await createServerSupabaseClient();
+    return await readAuthContext(await createServerSupabaseClient());
+  } catch { return { status: "unavailable" }; }
+});
+
+// Also used immediately after a Route Handler changes session cookies. This
+// uncached read verifies the new session, not a previous render's auth context.
+export async function readAuthContext(supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>): Promise<AuthContext> {
+  try {
     // getSession() reads caller-controlled cookie data; it is NOT authorization.
     // getUser() verifies the access token with Supabase Auth on the server.
     const { data: { user }, error } = await supabase.auth.getUser();
@@ -48,4 +55,4 @@ export const getAuthContext = cache(async (): Promise<AuthContext> => {
   } catch {
     return { status: "unavailable" };
   }
-});
+}

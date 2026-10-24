@@ -7,6 +7,9 @@ import { assertPublicSupabaseBuildConfig } from "./lib/env/public.ts";
 assertPublicSupabaseBuildConfig();
 
 const nextConfig: NextConfig = {
+  // Isolated browser-auth tests use a local fixture service and a separate
+  // development output directory, keeping the normal localhost app untouched.
+  distDir: process.env.NODE_ENV === "development" && process.env.LABPC_AUTH_TEST === "1" ? ".next-auth-test" : ".next",
   poweredByHeader: false,
   reactStrictMode: true,
   devIndicators: false,

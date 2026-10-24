@@ -5,6 +5,7 @@ supabase/.temp/
 supabase/.branches/
 node_modules/
 .next/
+.next-auth-test/
 out/
 coverage/
 *.tsbuildinfo

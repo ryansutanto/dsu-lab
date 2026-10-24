@@ -105,7 +105,7 @@ The timer container explicitly uses `aria-live="off"` so it does not announce
 every elapsed second. `StatusAnnouncement` is a separate concise, atomic, polite
 region. A dashboard should render exactly one and supply only meaningful batched
 status changes. The whole PC grid must never be made live. Actual query polling
-and status-diff announcements are Phase 4 work.
+and status-diff announcements are implemented by the [Phase 4 homepage](public-homepage.md).
 
 ## Motion and reflow
 
@@ -150,5 +150,6 @@ smoke checks verify that the developer gallery is not exposed.
 Automated axe checks and text-resize tests do not certify WCAG conformance or
 replace manual assistive-technology testing. Screen-reader behavior, physical
 touch devices, browser zoom across supported engines, and the actual booking/
-cancellation/admin flows still need the later acceptance/release checks. No live
-availability, auth forms, booking mutations, or admin operations are added here.
+cancellation/admin flows still need the later acceptance/release checks. Public live
+availability is added by Phase 4 and [auth forms](authentication.md) by Phase 5;
+booking mutations and admin operations remain later-phase work.

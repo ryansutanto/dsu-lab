@@ -163,7 +163,13 @@
 /* Color transitions run only on changes. The control is never remounted, so
    keyboard focus stays intact. No continuous motion is needed for live status. */
 @layer components {
+  .auth-input { @apply min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground; }
   .status-card { transition: background-color 1s ease-in-out, border-color 1s ease-in-out; }
+  .lab-panel { container: lab / inline-size; }
+  .workstation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @container lab (max-width: 12rem) {
+    .workstation-grid { grid-template-columns: minmax(0, 1fr); }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
