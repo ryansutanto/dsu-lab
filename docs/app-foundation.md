@@ -137,8 +137,10 @@ They mirror fixed rules and never replace database validation.
 The public homepage now implements [Phase 4 live status](public-homepage.md).
 The protected dashboard/admin entry points are active. [Phase 5](authentication.md)
 implements signup/login, confirmation, safe rejection and sign-out. There are no
-fake app sessions or seeded demo credentials. Booking operations and administrative
-controls remain later phases. Phase 3 supplies design-system primitives and a
+fake app sessions or seeded demo credentials. [Phase 6](student-dashboard.md) adds
+the booking dashboard and guarded booking/cancellation endpoints. Administrative
+controls are implemented in [Phase 7](admin-panel.md) with independent API/database
+membership checks. Phase 3 supplies design-system primitives and a
 development gallery; Phase 4 supplies the public live-status homepage.
 
 ## Verification

@@ -12,7 +12,8 @@ export function createAuthRouteClient(request: NextRequest) {
   const cacheHeaders = new Headers();
   const supabase = createServerClient<Database>(config.url, config.publishableKey, {
     cookieOptions: authCookieOptions,
-    global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store", signal: AbortSignal.timeout(10_000) }) },
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store",
+      signal: init?.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(10_000)]) : AbortSignal.timeout(10_000) }) },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(values, headers) {

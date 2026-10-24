@@ -56,6 +56,34 @@ try {
     assert.equal(crossOrigin.status, 403, "Auth must reject cross-origin mutations");
   }
   assert.equal((await request("/api/auth/signout")).status, 405);
+  for (const path of ["/api/student/availability", "/api/student/reservations"]) {
+    const response = await request(path);
+    assert.equal(response.status, 503, "Unconfigured student reads must fail closed");
+    assert.deepEqual(await response.json(), { outcome: "unavailable" });
+    assert.match(response.headers.get("cache-control"), /private.*no-store/);
+  }
+  for (const path of ["/api/student/book", "/api/student/cancel"]) {
+    assert.equal((await request(path)).status, 405, "Student mutations must not allow GET");
+    const response = await request(path, { method: "POST", headers: { Origin: "https://evil.test", "Content-Type": "application/json" }, body: "{}" });
+    assert.equal(response.status, 403);
+    assert.deepEqual(await response.json(), { outcome: "invalid_request" });
+  }
+  for (const path of ["/api/admin/inventory", "/api/admin/conflicts?computer_id=30000000-0000-4000-8000-000000000001"]) {
+    const response = await request(path);
+    assert.equal(response.status, 503, "Unconfigured admin reads must fail closed");
+    assert.deepEqual(await response.json(), { outcome: "unavailable" });
+    assert.match(response.headers.get("cache-control"), /private.*no-store/);
+  }
+  for (const path of ["/api/admin/ledger", "/api/admin/maintenance", "/api/admin/cancel"]) {
+    assert.equal((await request(path)).status, 405, "Admin POST endpoints must not accept GET");
+    const response = await request(path, { method: "POST", headers: { Origin: "https://evil.test", "Content-Type": "application/json" }, body: "{}" });
+    assert.equal(response.status, 403);
+    assert.deepEqual(await response.json(), { outcome: "invalid_request" });
+  }
+  const ledger = await request("/api/admin/ledger", { method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ filters: { email: "", lab_id: null, computer_id: null, date_from: null, date_to: null, status: "all" }, page: 1 }) });
+  assert.equal(ledger.status, 503);
+  assert.deepEqual(await ledger.json(), { outcome: "unavailable" });
   const invalidConfirmation = await request("/auth/callback?code=unused-fixture");
   assert.equal(invalidConfirmation.status, 303);
   assert.equal(new URL(invalidConfirmation.headers.get("location"), origin).pathname, "/auth/error");

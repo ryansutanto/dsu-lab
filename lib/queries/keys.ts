@@ -7,6 +7,8 @@ export const queryKeys = {
     account: (userId: string) => ["private", userId] as const,
     profile: (userId: string) => ["private", userId, "profile"] as const,
     bookings: (userId: string) => ["private", userId, "bookings"] as const,
+    bookingContext: (userId: string, date: string | null, duration: number) => ["private", userId, "booking-context", date, duration] as const,
+    admin: (userId: string) => ["private", userId, "admin"] as const,
     ledger: (userId: string, filters: Record<string, string>) =>
       ["private", userId, "ledger", filters] as const,
   },

@@ -80,5 +80,6 @@ safe 503 response and cache headers. Fixtures live only under `tests/`.
 No hosted Supabase settings are present in this checkout, so actual hosted RPC
 connectivity remains unverified. Tests with mocked transport do not establish
 hosted availability or replace manual screen-reader/physical-device checks.
-The Phase 1 status contract and policies are unchanged. Phase 5 adds authentication;
-booking mutations and admin operations remain later phases.
+The Phase 1 status contract and policies are unchanged. Phase 5 adds authentication
+and [Phase 6](student-dashboard.md) adds booking/cancellation. [Phase 7](admin-panel.md)
+adds admin controls without changing the guest status/identity boundary.

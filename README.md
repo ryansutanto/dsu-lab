@@ -9,7 +9,9 @@ design tokens, status cards/badges, a persistent theme switch, and feed freshnes
 primitives. Phase 4 adds the public live-status homepage, sanitized status endpoint,
 30-second polling, capacity summaries and failure recovery. Phase 5 adds campus
 signup/login, email confirmation, profile eligibility checks and session sign-out.
-The booking UI and admin controls belong to later phases.
+Phase 6 adds the student booking dashboard, hourly availability, confirmation,
+personal reservation history and cancellation. Phase 7 adds protected maintenance
+controls, conflict handling, a filterable admin ledger and audited force cancellation.
 
 ## Application development
 
@@ -23,7 +25,7 @@ npm run dev
 
 Open `http://localhost:3000`. The app runs without Supabase credentials, shows an
 honest unavailable state for live status, and denies protected routes.
-To connect a development Supabase project, apply the Phase 1 migration and set
+To connect a development Supabase project, apply migrations in filename order and set
 the two public settings in `.env.local`. No service-role key is used by this app.
 For signup, also apply the Phase 5 migration, configure the approved domains and
 email confirmation, and set `APP_URL`; see [authentication setup](docs/authentication.md).
@@ -51,6 +53,8 @@ contrast corrections, reduced motion and `npm run test:browser`.
 See [public homepage notes](docs/public-homepage.md) for the Phase 4 data path,
 polling behavior, privacy boundary, responsive layout and verification limits.
 The isolated authentication browser suite is available as `npm run test:auth-browser`.
+It includes student booking and admin flows; see [student dashboard setup](docs/student-dashboard.md)
+and [admin panel setup](docs/admin-panel.md) for the new migrations and behavior.
 
 ## Database development
 
@@ -63,6 +67,8 @@ types/                 # Read-only database contract and reservation domain type
 supabase/
   migrations/20261023000100_database_security_foundation.sql
   migrations/20261024000100_signup_domain_configuration.sql
+  migrations/20261025000100_student_booking_reads.sql
+  migrations/20261025000200_admin_reads.sql
   seed.sql
   README.md
   tests/bootstrap.sql

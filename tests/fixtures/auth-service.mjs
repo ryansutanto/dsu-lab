@@ -2,6 +2,8 @@
 // not provide actual Supabase security, JWT validation, email delivery, or RLS.
 import { createServer } from "node:http";
 import { createHash, randomUUID } from "node:crypto";
+import { handleBookingFixture } from "./booking-service.mjs";
+import { fixtureAdminRole, handleAdminFixture, revokeFixtureAdmin } from "./admin-service.mjs";
 
 const pending = new Map();
 const mail = new Map();
@@ -29,7 +31,7 @@ function accountFor(request) {
 }
 function profile(account) {
   return { id: account.id, email: account.email, full_name: null,
-    role: account.email === "staff@staff.example.test" ? "admin" : "student", created_at: stamp, updated_at: stamp };
+    role: fixtureAdminRole(account) ? "admin" : "student", created_at: stamp, updated_at: stamp };
 }
 createServer(async (request, response) => {
   const url = new URL(request.url, "http://127.0.0.1:54329");
@@ -47,6 +49,9 @@ createServer(async (request, response) => {
   } catch { return error("invalid_json"); }
   if (url.pathname === "/health") return send(200, { ready: true });
   if (url.pathname === "/__test/email") return send(200, { link: mail.get(url.searchParams.get("email")) });
+  if (url.pathname === "/__test/revoke-admin") { revokeFixtureAdmin(body.email); return send(200, { revoked: true }); }
+  if (url.pathname.startsWith("/rest/v1/rpc/") && handleAdminFixture(url.pathname.split("/").at(-1), body, accountFor(request), send)) return;
+  if (url.pathname.startsWith("/rest/v1/rpc/") && handleBookingFixture(url.pathname.split("/").at(-1), body, accountFor(request), send)) return;
   if (url.pathname === "/rest/v1/rpc/get_signup_email_domains") return send(200, domains);
   if (url.pathname === "/rest/v1/rpc/get_public_pc_status") return send(200, []);
   if (url.pathname === "/auth/v1/signup") {

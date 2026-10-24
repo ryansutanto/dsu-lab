@@ -70,6 +70,19 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      get_admin_inventory: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_admin_reservation_ledger: {
+        Args: { p_email?: string; p_lab_id?: string | null; p_computer_id?: string | null; p_date_from?: string | null; p_date_to?: string | null; p_status?: string; p_page?: number };
+        Returns: Json;
+      };
+      get_student_booking_context: {
+        Args: { p_date?: string | null; p_duration_hours?: number };
+        Returns: Json;
+      };
+      get_my_reservations: {
+        Args: { p_view?: string; p_page?: number };
+        Returns: Json;
+      };
       get_signup_email_domains: {
         Args: Record<PropertyKey, never>;
         Returns: string[];

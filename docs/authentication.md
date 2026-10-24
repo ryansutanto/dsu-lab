@@ -139,4 +139,6 @@ The fixture does not implement real JWT validation, hosted Auth or email deliver
 No real Supabase configuration is present in this checkout: hosted email delivery,
 token refresh, deployed redirect settings and real guest/student/admin sessions
 still need a configured development project. Automated axe checks do not certify
-WCAG conformance. Phase 6 booking tools and Phase 7 admin controls remain pending.
+WCAG conformance. [Phase 6 booking tools](student-dashboard.md) are now implemented;
+[Phase 7 admin controls](admin-panel.md) are also implemented; no authentication or
+admin-elevation bypass is added.

@@ -151,5 +151,6 @@ Automated axe checks and text-resize tests do not certify WCAG conformance or
 replace manual assistive-technology testing. Screen-reader behavior, physical
 touch devices, browser zoom across supported engines, and the actual booking/
 cancellation/admin flows still need the later acceptance/release checks. Public live
-availability is added by Phase 4 and [auth forms](authentication.md) by Phase 5;
-booking mutations and admin operations remain later-phase work.
+availability is added by Phase 4, [auth forms](authentication.md) by Phase 5 and
+[booking/cancellation](student-dashboard.md) by Phase 6. [Phase 7](admin-panel.md)
+adds maintenance switches, admin ledger cards and explicit destructive confirmations.

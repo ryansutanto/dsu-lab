@@ -18,6 +18,10 @@ psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20261023000100_database_security_foundation.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20261024000100_signup_domain_configuration.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
+  -f supabase/migrations/20261025000100_student_booking_reads.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
+  -f supabase/migrations/20261025000200_admin_reads.sql
 ```
 
 Run from the repository root. Never run `tests/bootstrap.sql` against Supabase:
@@ -107,6 +111,10 @@ input or forward browser-supplied identity as trusted server context.
 | --- | --- | --- |
 | `get_public_pc_status()` | Guest/student/admin | Rows containing only `computer_id`, `lab_id`, `lab_name`, `pc_number`, `effective_status`, `occupied_until` |
 | `get_signup_email_domains()` | Guest/student/admin | Normalized exact signup-domain allowlist only; no account data or other private settings |
+| `get_student_booking_context(p_date = null, p_duration_hours = 1)` | Verified profile | JSON outcome, caller account/eligibility, database clock/KST date window, current public workstation rows and anonymized hourly slot flags |
+| `get_my_reservations(p_view = 'upcoming', p_page = 1)` | Verified profile | Caller-only upcoming/history rows, clock, total and ten-row pagination; also owner-only for admins |
+| `get_admin_inventory()` | Verified admin | All lab/PC metadata and current operational/activation state, including inactive inventory |
+| `get_admin_reservation_ledger(p_email = '', p_lab_id = null, p_computer_id = null, p_date_from = null, p_date_to = null, p_status = 'all', p_page = 1)` | Verified admin | Counted ten-row pages with recorded student email, workstation/time/status and cancellation audit metadata |
 | `reserve_pc(p_computer_id, p_start_time, p_duration_hours)` | Authenticated eligible account | JSON `outcome`; success also includes `booking_id` |
 | `cancel_booking(p_booking_id, p_reason = null)` | Verified owner | JSON `outcome`; success includes `booking_id` |
 | `admin_cancel_booking(p_booking_id, p_reason = null)` | Verified admin | JSON `outcome`; success includes `booking_id` |
@@ -127,6 +135,20 @@ response. The browser should map `booking_conflict` to the specified friendly
 message and immediately invalidate availability queries. A later HTTP wrapper may
 map outcomes to HTTP status codes; direct Supabase RPC JSON outcomes must be
 checked even when transport status is 200.
+
+Phase 6 implements these booking/cancellation outcomes in the
+[student dashboard](../docs/student-dashboard.md). Its new read RPCs expose no
+other student's booking identity. They are advisory; only the unchanged write RPCs
+can confirm/cancel bookings. `get_student_booking_context` may return
+`unauthorized`, `invalid_duration` or `outside_booking_window`; the personal feed
+may return `unauthorized` or `invalid_request`. Neither read mutates records.
+
+Phase 7 implements [maintenance/conflict review and the admin ledger](../docs/admin-panel.md).
+The new admin reads recheck `app_private.is_admin()` and do not broaden guest or
+student access. Ledger email search is a literal case-insensitive substring;
+date bounds match overlap with inclusive Seoul days. It preserves deleted-student
+email snapshots and exposes nullable cancellation actor references accurately.
+The pre-existing maintenance and force-cancellation write functions are unchanged.
 
 ## Enforced policy and transaction behavior
 

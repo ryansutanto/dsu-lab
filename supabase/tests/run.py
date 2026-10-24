@@ -164,6 +164,159 @@ class FoundationTests(unittest.TestCase):
         sql("UPDATE app_private.reservation_settings SET allowed_email_domains = '{}'")
         self.assertEqual(sql("SELECT to_json(public.get_signup_email_domains())", role="anon"), "[]")
 
+    def booking_context(self, day=1, duration=1, actor=STUDENT):
+        return self.rpc(f"public.get_student_booking_context(DATE '{self.today}' + {day}, {duration})", actor)
+
+    def test_student_context_privacy_window_and_hours(self):
+        self.denied("SELECT public.get_student_booking_context()", role="anon")
+        self.denied("SELECT public.get_my_reservations()", role="anon")
+        self.assertEqual(self.booking_context(actor=UNKNOWN)["outcome"], "unauthorized")
+        result = self.booking_context()
+        self.assertEqual(result["outcome"], "success")
+        self.assertEqual(result["account_id"], STUDENT)
+        self.assertEqual(len(result["workstations"]), 16)
+        self.assertEqual(len(result["slots"]), 384)
+        self.assertTrue(result["can_book"])
+        for slot in result["slots"]:
+            self.assertEqual(set(slot), {"computer_id", "start_time", "end_time", "availability"})
+        slots = [s for s in result["slots"] if s["computer_id"] == self.pcs['Lab A-1']]
+        self.assertEqual([s["availability"] for s in slots], ["closed"] * 9 + ["available"] * 9 + ["closed"] * 6)
+        self.assertEqual(self.booking_context(day=7)["outcome"], "success")
+        for day in [-1, 8]: self.assertEqual(self.booking_context(day=day)["outcome"], "outside_booking_window")
+        self.assertEqual(self.booking_context(duration=3)["outcome"], "invalid_duration")
+
+    def test_student_slots_reflect_duration_overlap_maintenance_and_schedule(self):
+        self.expect("success", actor=OTHER, hour=10, duration=2)
+        self.expect("success", label="Lab B-1", hour=14)
+        sql(f"UPDATE public.computers SET operational_status = 'maintenance' WHERE id = {self.pc('Lab A-4')}")
+        result = self.booking_context(duration=2)
+        slots = lambda label: [s["availability"] for s in result["slots"] if s["computer_id"] == self.pcs[label]]
+        self.assertEqual(slots('Lab A-1')[9:12], ["reserved", "reserved", "reserved"])
+        self.assertEqual(slots('Lab A-2')[13:15], ["user_overlap", "user_overlap"])
+        self.assertEqual(slots('Lab A-2')[17], "closed")
+        self.assertEqual(set(slots('Lab A-4')), {"maintenance"})
+        sql("DELETE FROM public.lab_schedules")
+        self.assertEqual({s["availability"] for s in self.booking_context()["slots"]}, {"no_schedule", "maintenance"})
+
+    def test_student_context_excludes_inactive_inventory_and_keeps_revoked_accounts_readable(self):
+        sql(f"UPDATE public.computers SET is_active = false WHERE id = {self.pc()}")
+        result = self.booking_context()
+        self.assertEqual(len(result["workstations"]), 15)
+        self.assertEqual(len(result["slots"]), 360)
+        sql("UPDATE app_private.reservation_settings SET allowed_email_domains = '{}'")
+        self.assertFalse(self.booking_context()["can_book"])
+
+    def test_personal_feed_is_owner_only_even_for_admin_and_retains_cancelled_history(self):
+        own = self.expect("success")
+        self.expect("success", actor=OTHER, label="Lab B-1")
+        result = self.rpc("public.get_my_reservations()")
+        self.assertEqual(result["total"], 1)
+        self.assertEqual(result["reservations"][0]["id"], own["booking_id"])
+        self.assertEqual(set(result["reservations"][0]), {"id", "computer_id", "lab_name", "pc_number", "start_time", "end_time", "status", "cancelled_at", "cancellation_reason"})
+        self.assertEqual(self.rpc("public.get_my_reservations()", ADMIN)["total"], 0)
+        self.assertEqual(self.rpc("public.get_my_reservations()", UNKNOWN)["outcome"], "unauthorized")
+        self.rpc(f"public.cancel_booking('{own['booking_id']}', 'Changed plans')")
+        self.assertEqual(self.rpc("public.get_my_reservations()")["total"], 0)
+        history = self.rpc("public.get_my_reservations('history', 1)")
+        self.assertEqual(history["total"], 1)
+        self.assertEqual(history["reservations"][0]["cancellation_reason"], 'Changed plans')
+        self.assertEqual(history["reservations"][0]["status"], 'cancelled')
+
+    def test_personal_feed_paginates_deterministically_and_includes_inactive_labels(self):
+        for day in range(1, 4):
+            for hour in [9, 11, 13, 15]: self.expect('success', day=day, hour=hour)
+        first = self.rpc("public.get_my_reservations('upcoming', 1)")
+        second = self.rpc("public.get_my_reservations('upcoming', 2)")
+        self.assertEqual(first['total'], 12)
+        self.assertEqual(len(first['reservations']), 10)
+        self.assertEqual(len(second['reservations']), 2)
+        self.assertLess(first['reservations'][-1]['start_time'], second['reservations'][0]['start_time'])
+        sql(f"UPDATE public.computers SET is_active = false WHERE id = {self.pc()}")
+        self.assertEqual(self.rpc("public.get_my_reservations()")['reservations'][0]['lab_name'], 'Lab A')
+        self.assertEqual(self.rpc("public.get_my_reservations('invalid', 1)")['outcome'], 'invalid_request')
+        self.assertEqual(self.rpc("public.get_my_reservations('upcoming', 0)")['outcome'], 'invalid_request')
+
+    def admin_ledger(self, arguments="", actor=ADMIN):
+        return self.rpc(f"public.get_admin_reservation_ledger({arguments})", actor)
+
+    def test_admin_reads_require_current_database_membership(self):
+        self.denied("SELECT public.get_admin_inventory()", role="anon")
+        self.denied("SELECT public.get_admin_reservation_ledger()", role="anon")
+        for actor in [STUDENT, OTHER, UNKNOWN]:
+            self.assertEqual(self.rpc("public.get_admin_inventory()", actor), {"outcome": "unauthorized"})
+            self.assertEqual(self.admin_ledger(actor=actor), {"outcome": "unauthorized"})
+        sql(f"UPDATE public.users SET role = 'student' WHERE id = '{ADMIN}'")
+        self.assertEqual(self.admin_ledger(), {"outcome": "unauthorized"})
+        self.assertEqual(self.rpc("public.get_admin_inventory()", ADMIN), {"outcome": "unauthorized"})
+
+    def test_admin_inventory_includes_inactive_workstations_and_operational_state(self):
+        sql(f"UPDATE public.computers SET is_active = false, operational_status = 'maintenance' WHERE id = {self.pc()}")
+        sql("UPDATE public.labs SET is_active = false WHERE name = 'Lab A'")
+        result = self.rpc("public.get_admin_inventory()", ADMIN)
+        self.assertEqual(result['account_id'], ADMIN)
+        self.assertEqual(len(result['computers']), 16)
+        self.assertEqual(len(result['labs']), 4)
+        pc = next(pc for pc in result['computers'] if pc['id'] == self.pcs['Lab A-1'])
+        self.assertFalse(pc['is_active'])
+        self.assertEqual(pc['operational_status'], 'maintenance')
+        self.assertEqual(set(pc), {'id', 'lab_id', 'pc_number', 'operational_status', 'is_active'})
+        self.assertFalse(next(lab for lab in result['labs'] if lab['name'] == 'Lab A')['is_active'])
+
+    def test_admin_ledger_filters_search_literally_and_retain_audit(self):
+        own = self.expect('success', hour=10)
+        other = self.expect('success', actor=OTHER, label='Lab B-2', hour=12, duration=2)
+        self.assertEqual(self.admin_ledger()['total'], 2)
+        self.assertEqual(self.admin_ledger("p_email => 'ONE@STUDENTS.EXAMPLE.TEST'")['total'], 1)
+        lab = sql("SELECT id FROM public.labs WHERE name = 'Lab B'")
+        self.assertEqual(self.admin_ledger(f"p_lab_id => '{lab}', p_computer_id => {self.pc('Lab B-2')}")['rows'][0]['id'], other['booking_id'])
+        sql(f"UPDATE public.bookings SET user_email_snapshot = 'percent_100@example.test' WHERE id = '{own['booking_id']}'")
+        self.assertEqual(self.admin_ledger("p_email => '_' ")['total'], 1)
+        self.assertEqual(self.admin_ledger("p_email => '%'")['total'], 0)
+        self.rpc(f"public.admin_cancel_booking('{other['booking_id']}', 'Lab repair')", ADMIN)
+        cancelled = self.admin_ledger("p_status => 'cancelled'")
+        self.assertEqual(cancelled['total'], 1)
+        row = cancelled['rows'][0]
+        self.assertEqual(row['cancelled_by'], ADMIN)
+        self.assertEqual(row['cancelled_by_email'], 'staff@example.test')
+        self.assertEqual(row['cancellation_reason'], 'Lab repair')
+        self.assertIsNotNone(row['cancelled_at'])
+        self.assertNotIn('user_id', row)
+        self.assertEqual(self.admin_ledger("p_status => 'confirmed'")['total'], 1)
+        self.assertEqual(self.admin_ledger("p_status => 'invalid'")['outcome'], 'invalid_request')
+
+    def test_admin_ledger_uses_inclusive_seoul_dates_and_interval_overlap(self):
+        sql(self.insert_booking(day=1, hour=23, duration=2))
+        day_two = f"DATE '{self.today}' + 2"
+        self.assertEqual(self.admin_ledger(f"p_date_from => {day_two}, p_date_to => {day_two}")['total'], 1)
+        day_three = f"DATE '{self.today}' + 3"
+        self.assertEqual(self.admin_ledger(f"p_date_from => {day_three}")['total'], 0)
+        self.assertEqual(self.admin_ledger(f"p_date_to => DATE '{self.today}'")['total'], 0)
+        self.assertEqual(self.admin_ledger(f"p_date_from => {day_three}, p_date_to => {day_two}")['outcome'], 'invalid_request')
+
+    def test_admin_ledger_pagination_and_ended_force_cancellation(self):
+        for day in range(1, 4):
+            for hour in [9, 11, 13, 15]: self.expect('success', day=day, hour=hour)
+        first = self.admin_ledger()
+        second = self.admin_ledger("p_page => 2")
+        self.assertEqual(first['total'], 12)
+        self.assertEqual(len(first['rows']), 10)
+        self.assertEqual(len(second['rows']), 2)
+        self.assertGreater(first['rows'][-1]['start_time'], second['rows'][0]['start_time'])
+        ended = sql(self.insert_booking(day=-1, hour=10))
+        self.assertEqual(self.rpc(f"public.admin_cancel_booking('{ended}', 'Audit correction')", ADMIN)['outcome'], 'success')
+        self.assertEqual(sql(f"SELECT cancellation_reason FROM public.bookings WHERE id = '{ended}'"), 'Audit correction')
+
+    def test_admin_ledger_keeps_deleted_student_and_actor_history(self):
+        booking = self.expect('success')
+        self.rpc(f"public.admin_cancel_booking('{booking['booking_id']}', 'Retained reason')", ADMIN)
+        sql(f"DELETE FROM auth.users WHERE id IN ('{STUDENT}', '{ADMIN}'); UPDATE public.users SET role = 'admin' WHERE id = '{OTHER}'")
+        row = self.admin_ledger(actor=OTHER)['rows'][0]
+        self.assertTrue(row['account_deleted'])
+        self.assertEqual(row['user_email_snapshot'], 'one@students.example.test')
+        self.assertIsNone(row['cancelled_by'])
+        self.assertIsNone(row['cancelled_by_email'])
+        self.assertEqual(row['cancellation_reason'], 'Retained reason')
+
     def test_profile_provisioning_ignores_metadata_role(self):
         self.assertEqual(sql("SELECT role FROM public.users", STUDENT), "student")
         self.assertEqual(sql("SELECT count(*) FROM public.users", STUDENT), "1")
