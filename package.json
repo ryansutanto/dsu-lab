@@ -13,7 +13,14 @@
     "test:database": "./scripts/test-database.sh",
     "test:smoke": "node scripts/smoke-app.mjs",
     "test:browser": "playwright test",
-    "test:auth-browser": "playwright test --config=playwright.auth.config.ts"
+    "test:auth-browser": "playwright test --config=playwright.auth.config.ts",
+    "verify": "node scripts/verify.mjs",
+    "supabase:start": "supabase start",
+    "supabase:stop": "supabase stop",
+    "db:migrate": "supabase migration up --local",
+    "db:reset": "supabase db reset --local",
+    "dev:seed": "node scripts/seed-development.ts",
+    "dev:setup": "npm run supabase:start && npm run db:migrate && npm run dev:seed"
   },
   "repository": {
     "type": "git",
@@ -25,11 +32,14 @@
     "@playwright/test": "1.64.1",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "24.19.2",
+    "@types/pg": "8.23.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.2",
+    "pg": "8.23.1",
     "postcss": "8.5.31",
+    "supabase": "2.122.0",
     "tailwindcss": "4.3.3",
     "typescript": "6.0.3",
     "vitest": "5.0.5"

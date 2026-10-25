@@ -52,4 +52,15 @@ describe("campus auth input and origin validation", () => {
         .toBe("http://localhost:3000");
     }
   });
+  it.each(["0.0.0.0", "[::]"])("accepts the actual loopback origin when Next binds %s", async (server) => {
+    const request = new Request(`http://${server}:3000/api/auth/login`, { method: "POST",
+      headers: { host: "localhost:3000", origin: "http://localhost:3000", "content-type": "application/json" }, body: "{}" });
+    expect(authRequestUrl(request).origin).toBe("http://localhost:3000");
+    await expect(readAuthBody(request)).resolves.toEqual({});
+    for (const host of ["evil.test:3000", "localhost:5000", "user@localhost:3000", "localhost:3000/path"]) {
+      const forged = new Request(`http://${server}:3000/api/auth/login`, { method: "POST",
+        headers: { host, origin: "http://evil.test:3000", "content-type": "application/json" }, body: "{}" });
+      await expect(readAuthBody(forged)).rejects.toThrow();
+    }
+  });
 });

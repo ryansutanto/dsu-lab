@@ -10,7 +10,7 @@ states, permit password-manager autofill and work in both themes.
 
 ## Connect a development project
 
-1. Apply both migrations in filename order. The Phase 5 migration exposes only
+1. Apply all migrations in filename order (see the [setup guide](setup.md)). The Phase 5 migration exposes only
    `get_signup_email_domains()` from the private authoritative allowlist; no user
    identities, quotas or other private settings become public. Use the existing
    seed only in a disposable development project.
@@ -106,9 +106,11 @@ Authorization never depends on a cache, broadcast message or hidden link.
 ## Local verification and limits
 
 Without Supabase settings, localhost still serves the pages with disabled forms
-and explicit unavailable text. No usable demo credentials are included. A standalone
+and explicit unavailable text. Trial credentials require the explicit local setup below. A standalone
 PostgreSQL installation does not replace Supabase Auth; direct PostgreSQL support
-has not been added by this phase.
+has not been added by this phase. The separate [local development trial](development-trial.md)
+now supplies the full local Supabase stack and explicitly seeded, pre-confirmed
+accounts through a CLI command. These are real Auth accounts, not fake app sessions.
 
 ```bash
 npm run typecheck
@@ -136,9 +138,12 @@ Unit tests cover malformed inputs, origin/body guards, server domain enforcement
 cookie isolation and sanitized outcomes.
 
 The fixture does not implement real JWT validation, hosted Auth or email delivery.
-No real Supabase configuration is present in this checkout: hosted email delivery,
+Hosted Supabase configuration is not included in source control: hosted email delivery,
 token refresh, deployed redirect settings and real guest/student/admin sessions
 still need a configured development project. Automated axe checks do not certify
 WCAG conformance. [Phase 6 booking tools](student-dashboard.md) are now implemented;
 [Phase 7 admin controls](admin-panel.md) are also implemented; no authentication or
 admin-elevation bypass is added.
+
+Phase 8 consolidates [automated acceptance evidence](validation.md),
+[manual accessibility checks](accessibility.md) and [final setup/run instructions](setup.md).

@@ -154,3 +154,6 @@ cancellation/admin flows still need the later acceptance/release checks. Public 
 availability is added by Phase 4, [auth forms](authentication.md) by Phase 5 and
 [booking/cancellation](student-dashboard.md) by Phase 6. [Phase 7](admin-panel.md)
 adds maintenance switches, admin ledger cards and explicit destructive confirmations.
+Phase 8 provides the [accessibility release checklist](accessibility.md) and
+[acceptance coverage](validation.md), including the implemented booking/admin
+flows. Manual assistive-technology and physical-device sign-off remains pending.

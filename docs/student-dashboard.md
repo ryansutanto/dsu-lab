@@ -137,8 +137,9 @@ commit, disabled choices, failure recovery, pagination, ownership, expiry, both
 themes, native-dialog keyboard behavior, automated axe checks and 320px/200% reflow.
 Fixtures remain under `tests/` and are not an alternative application backend.
 
-No real Supabase configuration is present in this checkout. Hosted Auth/PostgREST
+The [local trial](development-trial.md) supplies seeded accounts and a real local stack. Hosted Auth/PostgREST
 integration, real email delivery and deployed cookies/redirects remain unverified.
 Automated accessibility checks do not replace manual assistive-technology testing.
-[Phase 7 administration controls](admin-panel.md) are now implemented; remaining
-release validation belongs to Phase 8.
+[Phase 7 administration controls](admin-panel.md) are implemented. Phase 8 provides
+the [automated acceptance matrix](validation.md), [manual accessibility checklist](accessibility.md)
+and [complete setup guide](setup.md); hosted integration and manual sign-off remain pending.

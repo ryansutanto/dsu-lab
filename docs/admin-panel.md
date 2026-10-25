@@ -16,14 +16,15 @@ supabase/migrations/20261025000200_admin_reads.sql
 
 Provision a verified staff account and grant its exact UUID an admin profile using
 the trusted database-owner procedure in [database setup](../supabase/README.md).
-There is no public role-elevation endpoint, domain-based admin rule, seeded admin
-password or service-role client in the application.
+There is no public role-elevation endpoint, domain-based admin rule or service-role
+client in the application. For a local trial, the separate
+[CLI setup](development-trial.md) explicitly provisions one development admin.
 
 Run `npm run dev`, open `http://localhost:3000/auth/login?next=/admin`, and sign in
 with that account. The application still runs with no Supabase settings, but
 protected pages then redirect to account-unavailable. A standalone PostgreSQL
-installation does not replace Supabase Auth/PostgREST. No real Supabase settings
-or production administrator have been provisioned in this checkout.
+installation does not replace Supabase Auth/PostgREST. The local trial supplies
+these services; no production administrator is provisioned by that process.
 
 ## Authorization and private transport
 
@@ -154,5 +155,6 @@ records, not production elevation rules. It is never imported by the application
 
 Hosted Supabase configuration, real Auth/PostgREST behavior and production staff
 provisioning still require a development project. Tests do not verify hosted email
-delivery or certify WCAG conformance. Manual assistive-technology/device checks and
-remaining release validation belong to Phase 8. No production data was changed.
+delivery or certify WCAG conformance. Phase 8 adds the [acceptance matrix](validation.md)
+and [manual accessibility checklist](accessibility.md); hosted integration and
+assistive-technology/device sign-off remain pending. No production data was changed.

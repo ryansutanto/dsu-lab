@@ -205,13 +205,27 @@ for (const theme of ["light", "dark"]) {
     expect(result.violations).toEqual([]);
     await page.screenshot({ path: testInfo.outputPath(`admin-${theme}.png`), fullPage: true });
     await filterEmail(page, "gamma");
-    await ledger(page).getByRole("button", { name: "Force cancel reservation", exact: true }).click();
+    const invoke = ledger(page).getByRole("button", { name: "Force cancel reservation", exact: true });
+    await invoke.focus();
+    await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog", { name: "Force cancel this reservation?", exact: true });
     await expect(dialog.getByRole("button", { name: "Go back", exact: true })).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(dialog.getByLabel("Cancellation reason (optional)")).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(dialog.getByRole("button", { name: "Confirm force cancellation", exact: true })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(dialog.getByLabel("Cancellation reason (optional)")).toBeFocused();
     const modal = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(modal.violations).toEqual([]);
     await page.keyboard.press("Escape");
+    await expect(invoke).toBeFocused();
     await page.setViewportSize({ width: 320, height: 900 });
+    for (const control of await page.locator("button:visible, input:visible, select:visible, summary:visible").all()) {
+      const bounds = await control.boundingBox();
+      expect(bounds?.height).toBeGreaterThanOrEqual(44);
+      expect(bounds?.width).toBeGreaterThanOrEqual(44);
+    }
     await page.addStyleTag({ content: "html { font-size: 200%; }" });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     await page.screenshot({ path: testInfo.outputPath(`admin-${theme}-reflow.png`), fullPage: true });

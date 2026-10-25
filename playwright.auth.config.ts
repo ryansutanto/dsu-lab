@@ -5,7 +5,7 @@ export default defineConfig({
   testDir: "./tests/auth-browser", fullyParallel: true, workers: 2, retries: 0,
   reporter: "list", outputDir: "test-results/auth",
   use: {
-    baseURL: "http://127.0.0.1:3100", browserName: "chromium", trace: "retain-on-failure",
+    baseURL: "http://127.0.0.1:3100", browserName: "chromium", locale: "en-US", trace: "retain-on-failure",
     launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
       ?? (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined) },
   },

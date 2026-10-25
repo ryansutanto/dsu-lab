@@ -180,3 +180,7 @@ Hosted Auth delivery, real JWT/session refresh, Data API exposure and the final
 end-to-end authorization flows still require a configured Supabase project and
 later-phase integration/release checks. No hosting configuration or production
 database was changed by Phase 2.
+
+The implemented Phase 8 [validation guide](validation.md) combines the current
+application/database/browser checks, with hosted integration explicitly separate.
+Use the [final setup guide](setup.md) when configuring the complete application.

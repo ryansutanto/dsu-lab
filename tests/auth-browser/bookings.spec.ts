@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 async function login(page: Page, name: string) {
@@ -23,6 +23,75 @@ async function selectSlot(page: Page, day: string, hour = "09:00", duration: 1 |
   await page.getByRole("button", { name: "Review reservation", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Confirm your reservation" })).toBeVisible();
 }
+async function tabTo(page: Page, target: Locator) {
+  await expect(target).toBeVisible();
+  for (let step = 0; step < 100; step++) {
+    if (await target.evaluate((node) => node === document.activeElement)) return;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error(`Control could not be reached by Tab: ${await target.getAttribute("aria-label")}`);
+}
+test("keyboard-only booking and cancellation preserve dialog focus, selection and history", async ({ page }) => {
+  // Login is a precondition; every booking/cancellation interaction uses keys.
+  const { tomorrow } = await login(page, "keyboard-student");
+  const date = page.getByLabel("Booking date (KST)");
+  await date.focus();
+  // Chromium's en-US date editor advances after each complete month/day segment.
+  for (let step = 0; step < 3; step++) await page.keyboard.press("ArrowLeft");
+  const [year, month, day] = tomorrow.split("-");
+  await page.keyboard.type(month);
+  await page.keyboard.type(day);
+  await page.keyboard.type(year);
+  await page.keyboard.press("Tab");
+  await expect(date).toHaveValue(tomorrow);
+  const twoHours = page.getByRole("radio", { name: "2 hours", exact: true });
+  await tabTo(page, page.getByRole("radio", { name: "1 hour", exact: true }));
+  await page.keyboard.press("ArrowRight");
+  await expect(twoHours).toBeChecked();
+  const pc = page.getByRole("button", { name: /^Lab A PC-01,/ });
+  await tabTo(page, pc);
+  await page.keyboard.press("Enter");
+  await expect(pc).toHaveAttribute("aria-pressed", "true");
+  const slot = page.getByRole("button", { name: "09:00–11:00 KST, Available", exact: true });
+  await tabTo(page, slot);
+  await page.keyboard.press("Space");
+  await expect(slot).toHaveAttribute("aria-pressed", "true");
+  const review = page.getByRole("button", { name: "Review reservation", exact: true });
+  await tabTo(page, review);
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Confirm your reservation" });
+  await expect(dialog.getByRole("button", { name: "Go back" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(dialog.getByRole("button", { name: "Confirm reservation", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("button", { name: "Go back" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(review).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("button", { name: "Go back" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/^Reservation confirmed:/)).toBeFocused();
+  const cancel = page.getByRole("list", { name: "Your reservations", exact: true }).getByRole("button", { name: "Cancel reservation", exact: true });
+  await tabTo(page, cancel);
+  await page.keyboard.press("Enter");
+  const cancellation = page.getByRole("dialog", { name: "Cancel this reservation?" });
+  await expect(cancellation.getByRole("button", { name: "Go back" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Shift+Tab");
+  await expect(cancellation.getByLabel("Reason (optional)")).toBeFocused();
+  await page.keyboard.type("Keyboard cancellation");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(cancellation.getByRole("button", { name: "Confirm cancellation", exact: true })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/^Reservation cancelled\./)).toBeFocused();
+  await tabTo(page, page.getByRole("button", { name: "History", exact: true }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("list", { name: "Your reservations", exact: true }).getByText("Cancellation reason: Keyboard cancellation", { exact: true })).toBeVisible();
+});
 test("two-hour booking confirms only after the response, prevents duplicate submission, and cancels with history", async ({ page }) => {
   const { tomorrow } = await login(page, "book-success");
   await expect(page.getByText("You have no upcoming or active reservations.", { exact: true })).toBeVisible();
@@ -35,6 +104,11 @@ test("two-hour booking confirms only after the response, prevents duplicate subm
   await page.route("**/api/student/book", async (route) => { calls++; await gate; await route.continue(); });
   await dialog.getByRole("button", { name: "Confirm reservation", exact: true }).click();
   await expect(dialog.getByRole("button", { name: "Submitting…" })).toBeDisabled();
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(dialog).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeVisible();
   await expect(page.getByText(/^Reservation confirmed:/)).toHaveCount(0);
@@ -158,6 +232,14 @@ for (const theme of ["light", "dark"]) {
     expect(dashboard.violations).toEqual([]);
     await page.screenshot({ path: testInfo.outputPath(`dashboard-${theme}.png`), fullPage: true });
     await page.setViewportSize({ width: 320, height: 900 });
+    for (const control of await page.locator("button:visible, input[type=date]:visible, label:has(input[type=radio])").all()) {
+      const bounds = await control.boundingBox();
+      expect(bounds?.height).toBeGreaterThanOrEqual(44);
+      expect(bounds?.width).toBeGreaterThanOrEqual(44);
+    }
+    for (const card of await page.locator("button[data-slot=pc-status-card]").all()) {
+      expect((await card.boundingBox())?.height).toBeGreaterThanOrEqual(48);
+    }
     await page.addStyleTag({ content: "html { font-size: 200%; }" });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     await page.screenshot({ path: testInfo.outputPath(`dashboard-${theme}-reflow.png`), fullPage: true });

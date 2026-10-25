@@ -371,6 +371,44 @@ class FoundationTests(unittest.TestCase):
         self.assertEqual(sql("SELECT count(*) FROM public.bookings", ADMIN), "2")
         self.assertEqual(sql(f"SELECT count(*) FROM public.bookings WHERE id='{one['booking_id']}'", OTHER), "0")
 
+    def test_client_privilege_matrix_keeps_all_writes_rpc_only(self):
+        # Staff and students share the authenticated SQL role. Membership grants
+        # privileged RPC access, never direct table writes, including TRUNCATE.
+        for role in ["anon", "authenticated"]:
+            privileges = json.loads(sql(f"""SELECT COALESCE(jsonb_agg(jsonb_build_object(
+              'table', t, 'privilege', p)), '[]'::jsonb) FROM
+              unnest(ARRAY['users','labs','computers','lab_schedules','bookings']) t
+              CROSS JOIN unnest(ARRAY['INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) p
+              WHERE has_table_privilege('{role}', 'public.' || t, p)"""))
+            self.assertEqual(privileges, [], role)
+            self.assertEqual(sql(f"SELECT has_schema_privilege('{role}', 'public', 'CREATE')"), "f")
+            self.assertEqual(sql(f"SELECT has_table_privilege('{role}', 'app_private.reservation_settings', 'SELECT')"), "f")
+        rpc_names = ["get_public_pc_status", "get_signup_email_domains", "get_student_booking_context",
+                     "get_my_reservations", "get_admin_inventory", "get_admin_reservation_ledger",
+                     "reserve_pc", "cancel_booking", "admin_cancel_booking", "get_maintenance_conflicts",
+                     "set_computer_maintenance"]
+        for role in ["anon", "authenticated"]:
+            granted = json.loads(sql(f"""SELECT jsonb_agg(p.proname ORDER BY p.proname)
+              FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+              WHERE n.nspname='public' AND p.proname IN ({','.join(map(quote, rpc_names))})
+              AND has_function_privilege('{role}', p.oid, 'EXECUTE')"""))
+            expected = rpc_names if role == "authenticated" else ["get_public_pc_status", "get_signup_email_domains"]
+            self.assertEqual(granted, sorted(expected), role)
+
+    def test_profile_rls_and_banned_sessions_lose_private_reads(self):
+        self.expect("success")
+        self.assertEqual(sql("SELECT id FROM public.users", STUDENT), STUDENT)
+        self.assertEqual(sql(f"SELECT count(*) FROM public.users WHERE id='{OTHER}'", STUDENT), "0")
+        self.assertEqual(sql("SELECT count(*) FROM public.users", ADMIN), "3")
+        sql(f"UPDATE auth.users SET banned_until=now()+INTERVAL '1 day' WHERE id IN ('{STUDENT}','{ADMIN}')")
+        for actor in [STUDENT, ADMIN]:
+            self.assertEqual(sql("SELECT count(*) FROM public.users", actor), "0")
+            self.assertEqual(sql("SELECT count(*) FROM public.bookings", actor), "0")
+            self.assertEqual(self.rpc("public.get_student_booking_context()", actor)["outcome"], "unauthorized")
+            self.assertEqual(self.rpc("public.get_my_reservations()", actor)["outcome"], "unauthorized")
+        self.assertEqual(self.rpc("public.get_admin_inventory()", ADMIN)["outcome"], "unauthorized")
+        self.assertEqual(self.rpc("public.get_admin_reservation_ledger()", ADMIN)["outcome"], "unauthorized")
+
     def test_nonadmin_operations_reject_manual_calls(self):
         booking = self.expect("success")["booking_id"]
         self.assertEqual(self.rpc(f"public.admin_cancel_booking('{booking}')")["outcome"], "unauthorized")

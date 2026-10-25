@@ -5,6 +5,13 @@ sanitized status RPC, their own RLS-filtered records, or admin-authorized reads.
 All application writes go through the explicitly granted RPCs. `app_private` holds
 policy configuration and trusted helpers; it must not be an exposed API schema.
 
+For local development with working trial logins, use `npm run dev:setup` and the
+[localhost trial guide](../docs/development-trial.md). The checked-in CLI config
+starts a local stack; `dev:seed` separately provisions real Auth users and explicit
+UUID-based roles. This optional process accepts only the fixed local API/database
+ports. The baseline SQL seed and production migrations still contain no accounts
+or passwords.
+
 ## Applying the database
 
 Use a Supabase project, which supplies `auth.users`, `auth.uid()`, `anon`,
@@ -233,5 +240,8 @@ These tests emulate Supabase's JWT identity function and a minimal `auth.users`
 schema. They **do not** verify hosted Auth email delivery, JWT verification,
 PostgREST schema exposure, HTTP error mappings, frontend behavior, or accessibility.
 Before production, apply to a disposable real Supabase project and repeat guest,
-student, and admin calls through its Data API. App/Auth integration and release
-validation remain later phases.
+student, and admin calls through its Data API. Phase 8 provides the
+[automated acceptance matrix and real-project checklist](../docs/validation.md),
+[accessibility verification](../docs/accessibility.md) and
+[complete setup/run guide](../docs/setup.md). Hosted integration and manual
+assistive-technology checks remain pending rather than inferred from fixtures.

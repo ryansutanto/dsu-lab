@@ -3,13 +3,14 @@ import { NextResponse } from "next/server";
 import type { AuthOutcome } from "./validation";
 
 const loopback = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const localServerHosts = new Set([...loopback, "0.0.0.0", "[::]"]);
 export function authRequestUrl(request: Request) {
   const url = new URL(request.url);
   // NextURL normalizes loopback aliases to localhost. Preserve the actual
-  // loopback Host for same-origin validation and redirects so session cookies
+  // loopback Host (also when Next binds all interfaces) for origin checks so cookies
   // remain on the browser's host. Never adopt a non-loopback Host override.
   const host = request.headers.get("host");
-  if (loopback.has(url.hostname) && host) {
+  if (localServerHosts.has(url.hostname) && host) {
     try {
       const actual = new URL(`${url.protocol}//${host}`);
       if (loopback.has(actual.hostname) && actual.port === url.port && actual.pathname === "/" &&

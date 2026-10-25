@@ -13,3 +13,4 @@ npm-debug.log*
 .cache/
 test-results/
 playwright-report/
+validation-results/

@@ -13,8 +13,11 @@ const port = portProbe.address().port;
 await new Promise((resolve, reject) => portProbe.close((error) => error ? reject(error) : resolve()));
 
 const smokeEnv = { ...process.env, NEXT_TELEMETRY_DISABLED: "1" };
-delete smokeEnv.NEXT_PUBLIC_SUPABASE_URL;
-delete smokeEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+// Empty values override .env.local as well as inherited shell settings. Deleting
+// them would let Next reload a developer's real project credentials from disk.
+smokeEnv.NEXT_PUBLIC_SUPABASE_URL = "";
+smokeEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "";
+smokeEnv.APP_URL = "";
 const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start",
   "--hostname", "127.0.0.1", "--port", String(port)], { env: smokeEnv, stdio: ["ignore", "pipe", "pipe"] });
 let output = "";

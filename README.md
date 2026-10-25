@@ -12,8 +12,23 @@ signup/login, email confirmation, profile eligibility checks and session sign-ou
 Phase 6 adds the student booking dashboard, hourly availability, confirmation,
 personal reservation history and cancellation. Phase 7 adds protected maintenance
 controls, conflict handling, a filterable admin ledger and audited force cancellation.
+Phase 8 adds reproducible validation, a CI workflow, acceptance coverage and
+accessibility/setup checklists. Start with the [complete setup guide](docs/setup.md).
 
 ## Application development
+
+For a complete localhost trial with real seeded student/admin logins, start Docker,
+then run:
+
+```bash
+npm ci
+npm run dev:setup
+npm run dev
+```
+
+Open `http://localhost:3000/auth/login`. See the [localhost trial guide](docs/development-trial.md)
+for credentials, email confirmation, sample tasks and start/stop/reset commands.
+The development setup uses a full local Supabase stack; no hosted project is needed.
 
 Use Node.js 24 (see `.nvmrc`) and npm. From the existing repository checkout:
 
@@ -39,6 +54,15 @@ npm test
 npm run build
 npm start
 ```
+
+For the full automated acceptance run, install Docker/Python/Bash and Chromium,
+stop servers on ports 3000/3100/54329, then run `npm run verify`. It runs all checks
+without real Supabase credentials and saves logs plus a machine-readable report
+under `validation-results/`. Its final production build is intentionally
+unconfigured; rebuild normally to use your project. See the [validation guide](docs/validation.md)
+for the 24 acceptance criteria and [accessibility checklist](docs/accessibility.md)
+for manual release checks. Hosted Supabase and assistive-technology sign-off remain
+explicitly pending; local fixtures do not establish those results.
 
 With both public settings unset during the build, `npm run test:smoke` also checks
 the production server's routes, fail-closed redirects, stylesheet and font assets.
