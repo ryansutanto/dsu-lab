@@ -352,6 +352,26 @@ class FoundationTests(unittest.TestCase):
         result = json.loads(sql("SELECT " + self.reserve_expr(), role="authenticated"))
         self.assertEqual(result["outcome"], "unauthorized")
 
+    def test_soft_deleted_accounts_lose_private_access_with_existing_jwt_identity(self):
+        booking = self.expect("success")["booking_id"]
+        # Model Auth soft deletion while retaining the original JWT sub, verified
+        # timestamp and admin profile. A valid old JWT must grant no private access.
+        sql(f"UPDATE auth.users SET deleted_at=now() WHERE id IN ('{STUDENT}','{ADMIN}')")
+        for actor in [STUDENT, ADMIN]:
+            with self.subTest(actor=actor):
+                self.assertEqual(sql("SELECT count(*) FROM public.users", actor), "0")
+                self.assertEqual(sql("SELECT count(*) FROM public.bookings", actor), "0")
+                for expression in ["public.get_student_booking_context()", "public.get_my_reservations()",
+                                   "public.get_admin_inventory()", "public.get_admin_reservation_ledger()",
+                                   self.reserve_expr(hour=12), f"public.cancel_booking('{booking}')",
+                                   f"public.admin_cancel_booking('{booking}')",
+                                   f"public.set_computer_maintenance({self.pc()},true)"]:
+                    self.assertEqual(self.rpc(expression, actor)["outcome"], "unauthorized")
+                result = sql(f"SELECT * FROM public.get_maintenance_conflicts({self.pc()})", actor, check=False)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Admin access required", result.stderr)
+        self.assertEqual(sql(f"SELECT status FROM public.bookings WHERE id='{booking}'"), "confirmed")
+
     def test_no_direct_writes_role_escalation_or_helper_bypass(self):
         for statement in [f"UPDATE public.users SET role='admin' WHERE id='{STUDENT}'",
                           self.insert_booking(), "DELETE FROM public.bookings",

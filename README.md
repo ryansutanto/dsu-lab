@@ -14,6 +14,8 @@ personal reservation history and cancellation. Phase 7 adds protected maintenanc
 controls, conflict handling, a filterable admin ledger and audited force cancellation.
 Phase 8 adds reproducible validation, a CI workflow, acceptance coverage and
 accessibility/setup checklists. Start with the [complete setup guide](docs/setup.md).
+See the [final code review](docs/code-review.md) for verified fixes, validation
+results and the required soft-deleted-account authorization migration.
 
 ## Application development
 
@@ -93,6 +95,7 @@ supabase/
   migrations/20261024000100_signup_domain_configuration.sql
   migrations/20261025000100_student_booking_reads.sql
   migrations/20261025000200_admin_reads.sql
+  migrations/20261026000100_reject_deleted_accounts.sql
   seed.sql
   README.md
   tests/bootstrap.sql

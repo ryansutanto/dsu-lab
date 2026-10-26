@@ -23,6 +23,18 @@ async function selectSlot(page: Page, day: string, hour = "09:00", duration: 1 |
   await page.getByRole("button", { name: "Review reservation", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Confirm your reservation" })).toBeVisible();
 }
+test("an invalid date request can recover to today without reloading the dashboard", async ({ page }) => {
+  const { tomorrow } = await login(page, "date-recovery");
+  const today = new Date(Date.parse(tomorrow) - 86_400_000).toISOString().slice(0, 10);
+  await page.route("**/api/student/availability*", (route) => new URL(route.request().url()).searchParams.has("date")
+    ? route.fulfill({ status: 400, json: { outcome: "invalid_request" } }) : route.continue());
+  await page.getByLabel("Booking date (KST)").fill(tomorrow);
+  await expect(page.getByRole("button", { name: "Return to today", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Return to today", exact: true }).click();
+  await expect(page.getByLabel("Booking date (KST)")).toHaveValue(today);
+  await expect(page.getByRole("button", { name: /^Lab A PC-01,/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Return to today", exact: true })).toHaveCount(0);
+});
 async function tabTo(page: Page, target: Locator) {
   await expect(target).toBeVisible();
   for (let step = 0; step < 100; step++) {

@@ -57,6 +57,7 @@ export async function studentRequest(kind: "availability" | "reservations" | "bo
         p_view: params.data.view, p_page: params.data.page,
       }).abortSignal(signal);
       if (error) return fail("unavailable", 503);
+      if (z.object({ outcome: z.literal("unauthorized") }).safeParse(data).success) return fail("access_denied", 403);
       const parsed = reservationsSchema.safeParse(data);
       if (!parsed.success || parsed.data.account_id !== context.profile.id || parsed.data.view !== params.data.view || parsed.data.page !== params.data.page)
         return fail("unavailable", 503);

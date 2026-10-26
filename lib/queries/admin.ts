@@ -2,7 +2,7 @@ import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { PUBLIC_STATUS_POLL_INTERVAL_MS } from "@/lib/constants/reservations";
 import { AdminError, adminMessages, type AdminErrorCode } from "@/lib/admin/messages";
-import { adminCancelResultSchema, conflictsSchema, inventorySchema, ledgerSchema, maintenanceResultSchema, type LedgerFilters } from "@/lib/admin/validation";
+import { adminCancelResultSchema, conflictsSchema, inventorySchema, ledgerSchema, maintenanceResultSchema, sameLedgerFilters, type LedgerFilters } from "@/lib/admin/validation";
 import { queryKeys } from "./keys";
 
 async function adminFetch(path: string, accountId: string, signal: AbortSignal, body?: unknown, mutation = false): Promise<unknown> {
@@ -36,7 +36,7 @@ export function adminInventoryOptions(accountId: string) {
 export function ledgerOptions(accountId: string, filters: LedgerFilters, page: number) {
   return queryOptions({ ...polling, queryKey: [...queryKeys.private.admin(accountId), "ledger", filters, page], queryFn: async ({ signal }) => {
     const result = ledgerSchema.safeParse(await adminFetch("ledger", accountId, signal, { filters, page }));
-    if (!result.success || result.data.page !== page || JSON.stringify(result.data.filters) !== JSON.stringify(filters)) throw new AdminError("unavailable");
+    if (!result.success || result.data.page !== page || !sameLedgerFilters(result.data.filters, filters)) throw new AdminError("unavailable");
     if (result.data.account_id !== accountId) throw new AdminError("session_changed");
     return result.data;
   } });

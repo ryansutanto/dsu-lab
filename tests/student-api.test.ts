@@ -89,4 +89,13 @@ describe("protected student endpoints", () => {
     abortSignal.mockResolvedValue({ data: { outcome: "success", booking_id: "40000000-0000-4000-8000-000000000002" }, error: null });
     expect((await studentRequest("cancel", request("cancel", { booking_id: id }))).status).toBe(503);
   });
+  it("returns access denied when private reads reject a session after the initial identity check", async () => {
+    abortSignal.mockResolvedValue({ data: { outcome: "unauthorized" }, error: null });
+    for (const kind of ["availability", "reservations"] as const) {
+      const response = await studentRequest(kind, request(kind));
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({ outcome: "access_denied" });
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+    }
+  });
 });

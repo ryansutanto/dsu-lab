@@ -2,7 +2,10 @@
 // tested independently in disposable PostgreSQL, not implemented by this fixture.
 import { randomUUID } from "node:crypto";
 const revokedAdmins = new Set();
-const adminProfiles = new Set(["staff", "admin-maint", "admin-race", "admin-filters", "admin-audit", "admin-security", "admin-revoked", "admin-recovery", "admin-lost", "admin-accessible-light", "admin-accessible-dark"].map((name) => `${name}@staff.example.test`));
+const adminProfiles = new Set([
+  "staff", "admin-maint", "admin-race", "admin-filters", "admin-audit", "admin-security",
+  "admin-revoked", "admin-recovery", "admin-lost", "admin-accessible-light", "admin-accessible-dark", "admin-date-input",
+].map((name) => `${name}@staff.example.test`));
 const stores = new Map();
 const day = (ms) => new Date(ms + 9 * 3_600_000).toISOString().slice(0, 10);
 const add = (date, n) => new Date(Date.parse(date) + n * 86_400_000).toISOString().slice(0, 10);

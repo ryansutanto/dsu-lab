@@ -61,6 +61,7 @@ psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261023000100
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261024000100_signup_domain_configuration.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261025000100_student_booking_reads.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261025000200_admin_reads.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261026000100_reject_deleted_accounts.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/seed.sql
 ```
 

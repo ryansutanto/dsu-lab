@@ -11,11 +11,21 @@ export function seoulDate(value: string | number) {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 export function dateLabel(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return "Date unavailable";
   const date = new Date(`${value}T12:00:00+09:00`);
+  // Date inputs can temporarily contain out-of-range years; JavaScript also
+  // silently normalizes nonexistent days such as February 30. Render neither.
+  if (!Number.isFinite(date.getTime()) || seoulDate(date.getTime()) !== value) return "Date unavailable";
   return longDate.format(date);
 }
 export function reservationTime(start: string, end: string) {
   const day = seoulDate(start);
-  const until = seoulDate(end) !== day ? `${dateLabel(seoulDate(end))}, ` : "";
-  return `${dateLabel(day)}, ${formatSeoulTime(start)}–${until}${formatSeoulTime(end)} KST`;
+  const endDay = seoulDate(end);
+  const fromTime = formatSeoulTime(start);
+  const untilTime = formatSeoulTime(end);
+  if (!day || !endDay || !fromTime || !untilTime || dateLabel(day) === "Date unavailable" || dateLabel(endDay) === "Date unavailable") {
+    return "Reservation time unavailable";
+  }
+  const until = endDay !== day ? `${dateLabel(endDay)}, ` : "";
+  return `${dateLabel(day)}, ${fromTime}–${until}${untilTime} KST`;
 }

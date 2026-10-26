@@ -73,7 +73,8 @@ export function StudentDashboard({ accountId }: { accountId: string }) {
       {query.isPending && <p className="text-body text-muted-foreground">Loading booking availability…</p>}
       {query.isError && <div role="alert" className="space-y-3 text-body leading-7 text-destructive">
         <p>{query.error.message}{data ? " Displayed availability may be out of date; refresh before booking." : ""}</p>
-        {query.error instanceof StudentError && query.error.code === "outside_booking_window" && <Button variant="outline" onClick={() => { setDate(null); setStart(null); }}>Return to today</Button>}
+        {(date !== null || (query.error instanceof StudentError && query.error.code === "outside_booking_window")) &&
+          <Button variant="outline" onClick={() => { setDate(null); setStart(null); }}>Return to today</Button>}
       </div>}
       {state === "paused" && <p role="alert" className="text-body leading-7 text-muted-foreground">Live updates are paused. Reconnect before making a reservation.</p>}
       {data && <>

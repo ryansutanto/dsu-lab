@@ -29,6 +29,8 @@ psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20261025000100_student_booking_reads.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20261025000200_admin_reads.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
+  -f supabase/migrations/20261026000100_reject_deleted_accounts.sql
 ```
 
 Run from the repository root. Never run `tests/bootstrap.sql` against Supabase:
@@ -83,10 +85,10 @@ ON CONFLICT (id) DO NOTHING;
 ```
 
 Booking rechecks the current verified Auth email against the allowlist. Email
-changes synchronize existing profiles without changing roles. Unverified, banned,
+changes synchronize existing profiles without changing roles. Unverified, banned, soft-deleted,
 unprovisioned, or currently ineligible accounts cannot book. Users who subsequently
 lose domain eligibility can still cancel their own unended reservations if their
-account remains verified and unbanned.
+account remains verified, unbanned and not deleted.
 
 ## Admin provisioning
 
@@ -208,7 +210,11 @@ The pre-existing maintenance and force-cancellation write functions are unchange
   `app_private` or `auth`. Authenticated roles have private-schema usage solely to
   evaluate the explicitly granted boolean RLS helpers. They cannot read settings
   or invoke private cancellation/profile helpers.
-- Email verification and banned-account status are checked against `auth.users`.
+- Email verification, banned-account status and `deleted_at` are checked against `auth.users`.
+  Supabase soft deletion can leave the verified timestamp and a still-valid JWT
+  intact. The `20261026000100` migration explicitly rejects these accounts in the
+  shared guard used by RLS and all private RPCs, including admin mutations. Apply
+  it to existing databases with `npm run db:migrate` locally or your owner migration runner.
   A non-campus signup can exist in Supabase Auth but receives no eligible student
   profile or booking access. [Phase 5](../docs/authentication.md) implements the
   signup/rejection UX and reads the allowlist through its narrow public RPC.

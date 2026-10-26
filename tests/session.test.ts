@@ -79,4 +79,10 @@ describe("server-verified auth context", () => {
     getUser.mockRejectedValue(new Error("private upstream details"));
     expect(await getAuthContext()).toEqual({ status: "unavailable" });
   });
+  it("treats a profile HTTP 401 after identity verification as session loss", async () => {
+    maybeSingle.mockResolvedValue({ data: null, error: { code: "PGRST301", message: "expired fixture JWT" }, status: 401 });
+    expect(await getAuthContext()).toEqual({ status: "unauthenticated" });
+    maybeSingle.mockResolvedValue({ data: null, error: { message: "database unavailable" }, status: 503 });
+    expect(await getAuthContext()).toEqual({ status: "unavailable" });
+  });
 });

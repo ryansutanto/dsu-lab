@@ -7,6 +7,10 @@ export const ledgerFiltersSchema = z.strictObject({
   message: "Choose a through date on or after the from date.", path: ["date_to"],
 });
 export type LedgerFilters = z.infer<typeof ledgerFiltersSchema>;
+export function sameLedgerFilters(left: LedgerFilters, right: LedgerFilters) {
+  return left.email === right.email && left.lab_id === right.lab_id && left.computer_id === right.computer_id &&
+    left.date_from === right.date_from && left.date_to === right.date_to && left.status === right.status;
+}
 export const defaultLedgerFilters: LedgerFilters = { email: "", lab_id: null, computer_id: null, date_from: null, date_to: null, status: "all" };
 export const ledgerInputSchema = z.strictObject({ filters: ledgerFiltersSchema, page: z.number().int().min(1).max(10000) });
 export const inventorySchema = z.strictObject({

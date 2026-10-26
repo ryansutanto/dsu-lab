@@ -17,6 +17,17 @@ async function loginAdmin(page: Page, name: string) {
   return data;
 }
 const ledger = (page: Page) => page.getByRole("list", { name: "Master reservation ledger", exact: true });
+test("invalid native date input shows validation without crashing the ledger", async ({ page }) => {
+  await loginAdmin(page, "admin-date-input");
+  await expect(ledger(page).getByRole("article")).toHaveCount(10);
+  await page.getByLabel("From date (KST)").fill("10000-01-01");
+  await expect(page.getByText("Date unavailable", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Apply filters", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Invalid ISO date" })).toBeFocused();
+  await page.getByRole("button", { name: "Reset filters", exact: true }).click();
+  await expect(page.getByLabel("From date (KST)")).toHaveValue("");
+  await expect(ledger(page).getByRole("article")).toHaveCount(10);
+});
 async function filterEmail(page: Page, value: string) {
   await page.getByLabel("Student email", { exact: true }).fill(value);
   await page.getByRole("button", { name: "Apply filters", exact: true }).click();

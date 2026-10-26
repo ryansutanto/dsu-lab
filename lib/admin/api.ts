@@ -4,7 +4,7 @@ import { z } from "zod";
 import { createAuthRouteClient } from "@/lib/supabase/route";
 import { readAuthContext } from "@/lib/auth/session";
 import { privateAuthResponse, readAuthBody } from "@/lib/auth/http";
-import { adminCancelInputSchema, adminCancelResultSchema, conflictRowsSchema, inventorySchema, ledgerInputSchema, ledgerSchema, maintenanceInputSchema, maintenanceResultSchema } from "./validation";
+import { adminCancelInputSchema, adminCancelResultSchema, conflictRowsSchema, inventorySchema, ledgerInputSchema, ledgerSchema, maintenanceInputSchema, maintenanceResultSchema, sameLedgerFilters } from "./validation";
 import type { AdminErrorCode } from "./messages";
 
 export async function adminRequest(kind: "inventory" | "ledger" | "conflicts" | "maintenance" | "cancel", request: NextRequest) {
@@ -22,32 +22,37 @@ export async function adminRequest(kind: "inventory" | "ledger" | "conflicts" | 
   try {
     client = createAuthRouteClient(request);
     const context = await readAuthContext(client.supabase);
-    if (context.status !== "authenticated") return context.status === "unauthenticated" ? fail("session_expired", 401)
-      : context.status === "ineligible" ? fail("access_denied", 403) : fail("unavailable", 503);
+    if (context.status !== "authenticated") {
+      if (context.status === "unauthenticated") return fail("session_expired", 401);
+      if (context.status === "ineligible") return fail("access_denied", 403);
+      return fail("unavailable", 503);
+    }
     // Never infer admin from an email, request body, metadata or the account fence.
     if (context.profile.role !== "admin") return fail("access_denied", 403);
     const expected = z.uuid().safeParse(request.headers.get("X-LabPC-Account"));
     if (!expected.success || expected.data !== context.profile.id) return fail("session_changed", 409);
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]);
-    if (kind === "inventory" || kind === "ledger") {
-      const params = kind === "ledger" ? ledgerInputSchema.safeParse(input) : null;
-      if (params && !params.success) return fail("invalid_request", 400);
-      const { data, error } = params?.success
-        ? await client.supabase.rpc("get_admin_reservation_ledger", {
-          p_email: params.data.filters.email, p_lab_id: params.data.filters.lab_id, p_computer_id: params.data.filters.computer_id,
-          p_date_from: params.data.filters.date_from, p_date_to: params.data.filters.date_to, p_status: params.data.filters.status, p_page: params.data.page,
-        }).abortSignal(signal)
-        : await client.supabase.rpc("get_admin_inventory").abortSignal(signal);
+    if (kind === "inventory") {
+      const { data, error } = await client.supabase.rpc("get_admin_inventory").abortSignal(signal);
       if (error) return fail(error.code === "42501" ? "access_denied" : "unavailable", error.code === "42501" ? 403 : 503);
       if (z.object({ outcome: z.literal("unauthorized") }).safeParse(data).success) return fail("access_denied", 403);
-      if (kind === "inventory") {
-        const parsed = inventorySchema.safeParse(data);
-        if (!parsed.success || parsed.data.account_id !== context.profile.id) return fail("unavailable", 503);
-        return respond(parsed.data);
-      }
+      const parsed = inventorySchema.safeParse(data);
+      if (!parsed.success || parsed.data.account_id !== context.profile.id) return fail("unavailable", 503);
+      return respond(parsed.data);
+    }
+    if (kind === "ledger") {
+      const params = ledgerInputSchema.safeParse(input);
+      if (!params.success) return fail("invalid_request", 400);
+      const { filters, page } = params.data;
+      const { data, error } = await client.supabase.rpc("get_admin_reservation_ledger", {
+        p_email: filters.email, p_lab_id: filters.lab_id, p_computer_id: filters.computer_id,
+        p_date_from: filters.date_from, p_date_to: filters.date_to, p_status: filters.status, p_page: page,
+      }).abortSignal(signal);
+      if (error) return fail(error.code === "42501" ? "access_denied" : "unavailable", error.code === "42501" ? 403 : 503);
+      if (z.object({ outcome: z.literal("unauthorized") }).safeParse(data).success) return fail("access_denied", 403);
       const parsed = ledgerSchema.safeParse(data);
-      if (!parsed.success || parsed.data.account_id !== context.profile.id || !params?.success || parsed.data.page !== params.data.page ||
-          JSON.stringify(parsed.data.filters) !== JSON.stringify(params.data.filters)) return fail("unavailable", 503);
+      if (!parsed.success || parsed.data.account_id !== context.profile.id || parsed.data.page !== page ||
+          !sameLedgerFilters(parsed.data.filters, filters)) return fail("unavailable", 503);
       return respond(parsed.data);
     }
     if (kind === "conflicts") {

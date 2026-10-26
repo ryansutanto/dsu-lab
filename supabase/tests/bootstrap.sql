@@ -15,6 +15,7 @@ CREATE TABLE auth.users (
   email TEXT UNIQUE,
   email_confirmed_at TIMESTAMPTZ,
   banned_until TIMESTAMPTZ,
+  deleted_at TIMESTAMPTZ,
   raw_user_meta_data JSONB DEFAULT '{}'
 );
 CREATE FUNCTION auth.uid() RETURNS UUID LANGUAGE sql STABLE AS $$

@@ -43,9 +43,13 @@ export async function readAuthContext(supabase: Awaited<ReturnType<typeof create
     if (!user) return { status: "unauthenticated" };
     if (!user.email_confirmed_at) return { status: "ineligible" };
 
-    const { data, error: profileError } = await supabase.from("users")
+    const { data, error: profileError, status: profileStatus } = await supabase.from("users")
       .select("id,email,full_name,role,created_at,updated_at").eq("id", user.id).maybeSingle();
-    if (profileError) return { status: "unavailable" };
+    if (profileError) {
+      // Logout/expiry can happen after getUser() succeeds but before PostgREST
+      // reads the profile. This is session loss, not an infrastructure outage.
+      return { status: profileStatus === 401 ? "unauthenticated" : "unavailable" };
+    }
     const profile = profileSchema.safeParse(data);
     if (!profile.success || profile.data.id !== user.id) return { status: "ineligible" };
 

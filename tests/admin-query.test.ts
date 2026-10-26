@@ -29,6 +29,15 @@ describe("admin privacy, filters and mutations", () => {
     expect(ledger.retry).toBe(false);
     expect(maintenanceConflictsOptions(adminId, null).enabled).toBe(false);
   });
+  it("accepts the same filters regardless of JavaScript property insertion order", async () => {
+    const filters = { status: defaultLedgerFilters.status, date_to: null, date_from: null,
+      computer_id: null, lab_id: null, email: "" };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(adminLedgerFixture())));
+    const client = makeQueryClient();
+    try {
+      await expect(client.fetchQuery(ledgerOptions(adminId, filters, 1))).resolves.toEqual(adminLedgerFixture());
+    } finally { client.clear(); }
+  });
   it("validates writes, preserves session fencing and treats missing acknowledgements as uncertain", async () => {
     const fetch = vi.fn().mockResolvedValue(Response.json({ outcome: "success" }));
     vi.stubGlobal("fetch", fetch);
